@@ -2,11 +2,11 @@
 
 Monzo bank: balance of the account and savings pots
 
-_Intégration Monzo pour Gladys Assistant._
+_Intégration Monzo pour Gladys Assistant : soldes des comptes et des cagnottes (Royaume-Uni, cloud)._
 
 An external integration for [Gladys Assistant](https://gladysassistant.com), built with the official SDK [`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js) (`^0.16.1`), from the [official JavaScript template](https://github.com/GladysAssistant/integration-template-js).
 
-> Status: in development. Follow the progress in the [issues](https://github.com/gboulvin/gladys-monzo/issues).
+> Status: first version. See the user documentation in [`docs/en.md`](docs/en.md).
 
 ## Install
 
