@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-10
+
 ### Added
 
 - First version of the Monzo integration, created from the Gladys JavaScript template: OAuth2 connection to Monzo (UK, cloud), one device per open account (balance, balance including pots, spent today) and per savings pot, polled at the user's interval.
@@ -24,4 +26,5 @@ the notes of the version's GitHub Release.
 
 - The template's demo devices, Open-Meteo weather driver and sample scene entries.
 
-[Unreleased]: https://github.com/gboulvin/gladys-monzo/commits/main
+[Unreleased]: https://github.com/gboulvin/gladys-monzo/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/gboulvin/gladys-monzo/releases/tag/v1.1.0
