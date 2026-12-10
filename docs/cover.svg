@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 534" width="800" height="534">
+  <rect width="800" height="534" fill="#14233c"/>
+  <rect y="400" width="800" height="134" fill="#0f1c31"/>
+  <circle cx="400" cy="190" r="110" fill="#ff4f40"/>
+  <rect x="330" y="150" width="140" height="95" rx="14" fill="#ffffff"/>
+  <rect x="330" y="172" width="140" height="18" fill="#14233c"/>
+  <rect x="345" y="212" width="46" height="12" rx="6" fill="#ff4f40"/>
+  <circle cx="600" cy="120" r="34" fill="#f6c453"/>
+  <circle cx="600" cy="120" r="22" fill="none" stroke="#14233c" stroke-width="5"/>
+  <circle cx="200" cy="140" r="26" fill="#7fd6c2"/>
+  <circle cx="200" cy="140" r="15" fill="none" stroke="#14233c" stroke-width="5"/>
+  <text x="400" y="395" font-family="Helvetica, Arial, sans-serif" font-size="96" font-weight="700" fill="#ffffff" text-anchor="middle">Monzo</text>
+  <text x="400" y="460" font-family="Helvetica, Arial, sans-serif" font-size="30" fill="#7fd6c2" text-anchor="middle">Balance &amp; savings pots</text>
+</svg>

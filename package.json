@@ -2,7 +2,7 @@
   "name": "gladys-monzo",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "Monzo integration for Gladys Assistant: balances of the accounts and savings pots.",
   "type": "module",
   "main": "index.js",
   "scripts": {

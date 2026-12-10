@@ -4,78 +4,102 @@
   "name": "Monzo",
   "description": {
     "en": "Monzo bank: balance of the account and savings pots",
-    "fr": "Intégration Monzo pour Gladys Assistant.",
-    "de": "Monzo-Integration für Gladys Assistant.",
-    "es": "Integración de Monzo para Gladys Assistant."
+    "fr": "Monzo : solde du compte et des cagnottes d'épargne",
+    "de": "Monzo-Bank: Kontostand und Sparziele (Pots) im Blick",
+    "es": "Monzo: saldo de la cuenta y de las huchas de ahorro"
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/gboulvin/gladys-monzo:1.0.0",
-  "gladys_version": ">=5.1.0",
+  "gladys_version": ">=5.3.0",
   "cover_image": "https://raw.githubusercontent.com/gboulvin/gladys-monzo/main/cover.png",
   "categories": ["services"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Getting started",
+        "fr": "Pour commencer",
+        "de": "Erste Schritte",
+        "es": "Primeros pasos"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Create an OAuth client on the Monzo developer portal (confidential, redirect URL shown by Gladys), enter its client ID and secret, save, then click Connect and approve the access in the Monzo app.",
+        "fr": "Créez un client OAuth sur le portail développeur Monzo (confidentiel, URL de redirection indiquée par Gladys), saisissez son identifiant et son secret, enregistrez, puis cliquez sur Connecter et validez l'accès dans l'application Monzo.",
+        "de": "Erstelle im Monzo-Entwicklerportal einen OAuth-Client (vertraulich, Weiterleitungs-URL von Gladys), trage Client-ID und Secret ein, speichere, klicke auf Verbinden und bestätige den Zugriff in der Monzo-App.",
+        "es": "Crea un cliente OAuth en el portal de desarrolladores de Monzo (confidencial, URL de redirección indicada por Gladys), introduce su ID y secreto, guarda, pulsa Conectar y aprueba el acceso en la app de Monzo."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://developers.monzo.com",
+          "label": {
+            "en": "Monzo developer portal",
+            "fr": "Portail développeur Monzo",
+            "de": "Monzo-Entwicklerportal",
+            "es": "Portal de desarrolladores de Monzo"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "client_id",
+      "type": "string",
+      "label": {
+        "en": "Client ID",
+        "fr": "Identifiant client",
+        "de": "Client-ID",
+        "es": "ID de cliente"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "placeholder": {
+        "en": "oauth2client_...",
+        "fr": "oauth2client_...",
+        "de": "oauth2client_...",
+        "es": "oauth2client_..."
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "client_secret",
+      "type": "secret",
+      "label": {
+        "en": "Client secret",
+        "fr": "Secret client",
+        "de": "Client-Secret",
+        "es": "Secreto de cliente"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "required": true
     },
     {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "key": "monzo_auth",
+      "type": "oauth2",
+      "label": {
+        "en": "Monzo account",
+        "fr": "Compte Monzo",
+        "de": "Monzo-Konto",
+        "es": "Cuenta de Monzo"
+      },
+      "description": {
+        "en": "Authorize Gladys to read your balances (read-only).",
+        "fr": "Autorise Gladys à lire vos soldes (lecture seule).",
+        "de": "Erlaubt Gladys, deine Kontostände zu lesen (nur Lesezugriff).",
+        "es": "Autoriza a Gladys a leer tus saldos (solo lectura)."
+      }
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often balances are read, in seconds (one minute minimum).",
+        "fr": "Fréquence de lecture des soldes, en secondes (une minute minimum).",
+        "de": "Wie oft die Salden gelesen werden, in Sekunden (mindestens eine Minute).",
+        "es": "Con qué frecuencia se leen los saldos, en segundos (mínimo un minuto)."
       },
       "required": false,
       "default": 300,
@@ -85,95 +109,218 @@
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "balance_changed",
+      "label": {
+        "en": "Balance changed",
+        "fr": "Solde modifié",
+        "de": "Saldo geändert",
+        "es": "Saldo modificado"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The balance of an account or a savings pot changed.",
+        "fr": "Le solde d'un compte ou d'une cagnotte a changé.",
+        "de": "Der Saldo eines Kontos oder Pots hat sich geändert.",
+        "es": "El saldo de una cuenta o hucha ha cambiado."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "label": {
+            "en": "Account or pot",
+            "fr": "Compte ou cagnotte",
+            "de": "Konto oder Pot",
+            "es": "Cuenta o hucha"
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "name",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Name",
+            "fr": "Nom",
+            "de": "Name",
+            "es": "Nombre"
+          }
+        },
+        {
+          "key": "kind",
+          "type": "string",
+          "label": {
+            "en": "Kind (account or pot)",
+            "fr": "Type (compte ou cagnotte)",
+            "de": "Art (Konto oder Pot)",
+            "es": "Tipo (cuenta o hucha)"
+          }
+        },
+        {
+          "key": "balance",
+          "type": "number",
+          "label": {
+            "en": "New balance",
+            "fr": "Nouveau solde",
+            "de": "Neuer Saldo",
+            "es": "Nuevo saldo"
+          }
+        },
+        {
+          "key": "previous_balance",
+          "type": "number",
+          "label": {
+            "en": "Previous balance",
+            "fr": "Solde précédent",
+            "de": "Vorheriger Saldo",
+            "es": "Saldo anterior"
+          }
+        },
+        {
+          "key": "change",
+          "type": "number",
+          "label": {
+            "en": "Change",
+            "fr": "Variation",
+            "de": "Änderung",
+            "es": "Variación"
+          }
+        },
+        {
+          "key": "currency",
+          "type": "string",
+          "label": {
+            "en": "Currency",
+            "fr": "Devise",
+            "de": "Währung",
+            "es": "Moneda"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "refresh_balances",
+      "label": {
+        "en": "Refresh Monzo balances",
+        "fr": "Rafraîchir les soldes Monzo",
+        "de": "Monzo-Salden aktualisieren",
+        "es": "Actualizar saldos de Monzo"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Read the accounts and pots from Monzo right now.",
+        "fr": "Lit les comptes et cagnottes chez Monzo tout de suite.",
+        "de": "Liest Konten und Pots sofort bei Monzo aus.",
+        "es": "Lee ahora las cuentas y huchas desde Monzo."
+      },
+      "timeout_seconds": 30,
+      "outputs": [
+        {
+          "key": "accounts",
+          "type": "number",
+          "label": {
+            "en": "Accounts",
+            "fr": "Comptes",
+            "de": "Konten",
+            "es": "Cuentas"
+          }
+        },
+        {
+          "key": "pots",
+          "type": "number",
+          "label": {
+            "en": "Pots",
+            "fr": "Cagnottes",
+            "de": "Pots",
+            "es": "Huchas"
+          }
+        }
+      ]
+    },
+    {
+      "key": "get_balance",
+      "label": {
+        "en": "Get a Monzo balance",
+        "fr": "Lire un solde Monzo",
+        "de": "Monzo-Saldo abrufen",
+        "es": "Obtener un saldo de Monzo"
+      },
+      "description": {
+        "en": "Read the balance of an account or pot, for the next actions.",
+        "fr": "Lit le solde d'un compte ou d'une cagnotte pour les actions suivantes.",
+        "de": "Liest den Saldo eines Kontos oder Pots für die folgenden Aktionen.",
+        "es": "Lee el saldo de una cuenta o hucha para las acciones siguientes."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Account or pot",
+            "fr": "Compte ou cagnotte",
+            "de": "Konto oder Pot",
+            "es": "Cuenta o hucha"
+          },
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "balance",
+          "type": "number",
+          "label": {
+            "en": "Balance",
+            "fr": "Solde",
+            "de": "Saldo",
+            "es": "Saldo"
+          }
+        },
+        {
+          "key": "currency",
+          "type": "string",
+          "label": {
+            "en": "Currency",
+            "fr": "Devise",
+            "de": "Währung",
+            "es": "Moneda"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "monzo_balances",
+      "label": {
+        "en": "Monzo balances",
+        "fr": "Soldes Monzo",
+        "de": "Monzo-Salden",
+        "es": "Saldos de Monzo"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Balance of every account and savings pot, with a refresh button.",
+        "fr": "Solde de chaque compte et cagnotte, avec un bouton de rafraîchissement.",
+        "de": "Saldo jedes Kontos und Pots, mit Aktualisieren-Taste.",
+        "es": "Saldo de cada cuenta y hucha, con botón de actualización."
+      },
+      "icon": "wallet",
+      "action_timeout_seconds": 30
     }
-  ]
+  ],
+  "countries": ["GB"]
 }

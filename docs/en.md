@@ -10,11 +10,25 @@ Monzo bank: balance of the account and savings pots
 
 ## Configuration
 
-Open the **Configuration** tab of the integration and fill in the requested fields. Each field is explained on the screen. Save: the integration connects and shows its status.
+Monzo only works for UK accounts and needs a (free) OAuth client:
+
+1. On the [Monzo developer portal](https://developers.monzo.com), create a **confidential** OAuth client. Set its redirect URL to the one Gladys shows on the integration's Configuration tab.
+2. Enter the **Client ID** and **Client secret** in Gladys and save.
+3. Click **Connect**, sign in to Monzo, then **approve the access in the Monzo app** (strong customer authentication). Without this approval, Monzo refuses every read.
+4. Use **Test the connection** to check, then start a scan to discover the devices.
+
+The refresh interval (default 5 minutes, one minute minimum) sets how often balances are read. Tokens are renewed automatically; if Monzo asks you to approve again, click **Connect** once more.
 
 ## Usage
 
-The devices found by the integration show up in Gladys. You can add them to your dashboards and use them in your scenes.
+One device is created per open account (balance, balance including pots, spent today) and one per savings pot (balance). Amounts are in pounds sterling.
+
+## Scenes and dashboards
+
+- **Trigger "Balance changed"**: fires when the balance of an account or pot changes. Optional filter on one account or pot; variables: name, kind, balance, previous balance, change, currency.
+- **Action "Refresh Monzo balances"**: reads Monzo right now (outputs: number of accounts and pots).
+- **Action "Get a Monzo balance"**: outputs the balance and currency of an account or pot.
+- **Widget "Monzo balances"**: the balance of every account and pot, with a refresh button.
 
 ## Help
 

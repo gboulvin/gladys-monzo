@@ -1,84 +1,195 @@
 // -----------------------------------------------------------------------------
-// Device registry.
-//
-// Add or remove device types here. Each device lives in its own file and
-// exposes the same shape:
-//   - key                        : short identifier (used in logs)
-//   - deviceExternalId(gladys)   : the device external_id (for dispatch)
-//   - buildDevice(gladys, config): the discovery payload sent to Gladys. Every
-//     feature carries `name`, `min`, `max`, `read_only` and `has_feedback`,
-//     even a text or image one (min: 0, max: 0): see switchDevice.js
-//   - onPoll(gladys, config)      (optional): periodic read, for a device
-//     published with a `poll_frequency` (see createPoller below)
-//   - onSetValue(gladys, {...})   (optional): run a user command
-//   - onGetImage(gladys, {...})   (optional): fresh camera capture, resolved
-//     as an `image/jpg;base64,...` string (cameras only)
-//   - startPush(gladys, config)   (optional): subscribe to a real-time stream
-//   - transport(gladys, config)   (optional): effective transport of the
-//     device, shown as a badge in Gladys. Either a plain string ('local' |
-//     'cloud' | 'unreachable') or an object `{ transport, degraded, message }`
-//     to also flag the "works, but not nominal" state (orange dot + tooltip)
-//   - identify(gladys, {...})     (optional): make the physical device signal
-//     itself (blink...), used by the `identify` manifest action
-//   - actions                     (optional): manifest action handlers, keyed
-//     by the action `key` declared in gladys-assistant-integration.json
-//   - sceneTriggers               (optional): keys of the manifest
-//     `scene_triggers` the device fires with `gladys.publishSceneEvent`
+// Monzo devices: one device per open account (balance, balance with the pots,
+// spent today) and one per savings pot (balance). Devices are discovered from
+// the Monzo API, so there is no static registry: the platform ids (account and
+// pot ids given by Monzo) build the external ids, which stay stable forever.
 // -----------------------------------------------------------------------------
 
-import { DEVICE_POLL_FREQUENCIES } from '@gladysassistant/integration-sdk';
-import { weatherStation } from './weatherStation.js';
-import { switchDevice } from './switchDevice.js';
-import { light } from './light.js';
-import { plug } from './plug.js';
-import { motionSensor } from './motionSensor.js';
-import { camera } from './camera.js';
+import {
+  DEVICE_FEATURE_CATEGORIES,
+  DEVICE_FEATURE_TYPES,
+  DEVICE_FEATURE_UNITS,
+  DEVICE_POLL_FREQUENCIES,
+} from '@gladysassistant/integration-sdk';
 
-export const DEVICE_BLUEPRINTS = [weatherStation, switchDevice, light, plug, motionSensor, camera];
+export const ACCOUNT_TYPE = 'account';
+export const POT_TYPE = 'pot';
 
-// Every scene trigger key the devices fire: each one must be declared in the
-// manifest `scene_triggers` field, or the core answers 404 (see the tests).
-export const SCENE_TRIGGER_KEYS = DEVICE_BLUEPRINTS.flatMap((bp) => bp.sceneTriggers ?? []);
+// Scene trigger keys fired by this module: each one must be declared in the
+// manifest `scene_triggers` (see test/manifest.test.js).
+export const SCENE_TRIGGER_KEYS = ['balance_changed'];
 
-/**
- * Build the discovery payload for Gladys (all devices).
- */
-export function buildDiscoveredDevices(gladys, config) {
-  return DEVICE_BLUEPRINTS.map((bp) => bp.buildDevice(gladys, config));
-}
+export const FEATURE = {
+  BALANCE: 'balance',
+  TOTAL_BALANCE: 'total-balance',
+  SPEND_TODAY: 'spend-today',
+};
 
-/**
- * Find the blueprint that owns a given device, from its external_id
- * (used to route onPoll / onSetValue / onGetImage to the right device).
- */
-export function findBlueprintByDevice(gladys, device) {
-  return DEVICE_BLUEPRINTS.find((bp) => bp.deviceExternalId(gladys) === device.external_id);
-}
+// Monzo is a UK bank: every amount is in pounds sterling.
+const UNIT = DEVICE_FEATURE_UNITS.POUND_STERLING;
 
-// Gladys' poll ticks drift by a few milliseconds: a read due within the next
-// half-minute runs now, so a 300 s interval does not slip to 360 s.
+// Gladys polls a device at most once a minute; the user's slower interval is
+// applied by skipping polls (see createPoller).
 const POLL_TOLERANCE_MS = DEVICE_POLL_FREQUENCIES.EVERY_MINUTES / 2;
 
+// A balance can be negative (overdraft) and large: wide bounds, never null.
+const MIN = -1000000;
+const MAX = 1000000;
+
+function moneyFeature(ids, key, name) {
+  return {
+    name,
+    external_id: ids.feature(key),
+    category: DEVICE_FEATURE_CATEGORIES.CURRENCY,
+    type: DEVICE_FEATURE_TYPES.CURRENCY.DECIMAL,
+    unit: UNIT,
+    min: MIN,
+    max: MAX,
+    read_only: true,
+    has_feedback: false,
+    keep_history: true,
+  };
+}
+
+function baseDevice(name, ids, features) {
+  return {
+    name,
+    external_id: ids.device,
+    should_poll: true,
+    poll_frequency: DEVICE_POLL_FREQUENCIES.EVERY_MINUTES,
+    features,
+  };
+}
+
+/** External id of an account or pot device. */
+export function deviceExternalId(gladys, type, platformId) {
+  return gladys.externalIds(type, platformId).device;
+}
+
+/** The discovery payload: every account and every pot of the snapshot. */
+export function buildDiscoveredDevices(gladys, snapshot) {
+  const accounts = snapshot.accounts.map((account) => {
+    const ids = gladys.externalIds(ACCOUNT_TYPE, account.id);
+    return baseDevice(`Monzo ${account.description}`.slice(0, 100), ids, [
+      moneyFeature(ids, FEATURE.BALANCE, 'Balance'),
+      moneyFeature(ids, FEATURE.TOTAL_BALANCE, 'Balance including pots'),
+      moneyFeature(ids, FEATURE.SPEND_TODAY, 'Spent today'),
+    ]);
+  });
+  const pots = snapshot.pots.map((pot) => {
+    const ids = gladys.externalIds(POT_TYPE, pot.id);
+    return baseDevice(`Monzo pot ${pot.name}`.slice(0, 100), ids, [
+      moneyFeature(ids, FEATURE.BALANCE, 'Balance'),
+    ]);
+  });
+  return [...accounts, ...pots];
+}
+
 /**
- * Create the `onPoll` dispatcher: route the poll to the owner blueprint, at
- * the refresh interval the user chose (`poll_frequency` config, in seconds).
- *
- * Gladys polls a device at a fixed pace, read once when the device is
- * created and at most once a minute (DEVICE_POLL_FREQUENCIES). The polled
- * devices declare that minute, and the slower interval of the config is
- * applied here by skipping the polls in between: the user can change it at
- * any time, without re-creating the devices.
- *
- * Resolves `true` when the device was read, `false` when the poll was
- * skipped. A read that throws is retried at the next poll.
+ * The balances of every device of the snapshot, as
+ * `[{ externalId, name, kind, currency, balance, states }]`, `states` being the
+ * `publishStates` entries of the device.
  */
-export function createPoller() {
-  const lastReads = new Map();
-  return async function pollDevice(gladys, device, config) {
-    const blueprint = findBlueprintByDevice(gladys, device);
-    if (!blueprint || typeof blueprint.onPoll !== 'function') {
-      return false;
+export function listBalances(gladys, snapshot) {
+  const accounts = snapshot.accounts.map((account) => {
+    const ids = gladys.externalIds(ACCOUNT_TYPE, account.id);
+    return {
+      externalId: ids.device,
+      name: account.description,
+      kind: ACCOUNT_TYPE,
+      currency: account.currency,
+      balance: account.balance,
+      states: [
+        { device_feature_external_id: ids.feature(FEATURE.BALANCE), state: account.balance },
+        {
+          device_feature_external_id: ids.feature(FEATURE.TOTAL_BALANCE),
+          state: account.total_balance,
+        },
+        {
+          device_feature_external_id: ids.feature(FEATURE.SPEND_TODAY),
+          state: account.spend_today,
+        },
+      ],
+    };
+  });
+  const pots = snapshot.pots.map((pot) => {
+    const ids = gladys.externalIds(POT_TYPE, pot.id);
+    return {
+      externalId: ids.device,
+      name: pot.name,
+      kind: POT_TYPE,
+      currency: pot.currency,
+      balance: pot.balance,
+      states: [{ device_feature_external_id: ids.feature(FEATURE.BALANCE), state: pot.balance }],
+    };
+  });
+  return [...accounts, ...pots];
+}
+
+/**
+ * The Monzo state shared by every surface (poll, scene actions, widget): the
+ * last snapshot, refreshed at most every `minAgeMs`, and the balance change
+ * detection that fires the `balance_changed` scene trigger.
+ */
+export function createMonzoState(gladys, client) {
+  let snapshot = { accounts: [], pots: [] };
+  let fetchedAt = 0;
+  let inflight = null;
+  // external_id -> last known balance, to fire one event per change.
+  const lastBalances = new Map();
+
+  async function publishChanges() {
+    for (const entry of listBalances(gladys, snapshot)) {
+      const previous = lastBalances.get(entry.externalId);
+      lastBalances.set(entry.externalId, entry.balance);
+      // The first read is a baseline, not a change.
+      if (previous !== undefined && previous !== entry.balance) {
+        await gladys.publishSceneEvent('balance_changed', {
+          device: entry.externalId,
+          name: entry.name,
+          kind: entry.kind,
+          balance: entry.balance,
+          previous_balance: previous,
+          change: Math.round((entry.balance - previous) * 100) / 100,
+          currency: entry.currency,
+        });
+      }
     }
+  }
+
+  /** Read Monzo (concurrent callers share one request). */
+  function refresh() {
+    inflight ??= (async () => {
+      try {
+        snapshot = await client.fetchSnapshot();
+        fetchedAt = Date.now();
+        await publishChanges();
+        return snapshot;
+      } finally {
+        inflight = null;
+      }
+    })();
+    return inflight;
+  }
+
+  async function get(minAgeMs = 0) {
+    if (fetchedAt > 0 && Date.now() - fetchedAt < minAgeMs) {
+      return snapshot;
+    }
+    return refresh();
+  }
+
+  return { refresh, get, current: () => snapshot };
+}
+
+/**
+ * Create the `onPoll` dispatcher: refresh the snapshot at the interval the user
+ * chose (`poll_frequency`, seconds), then publish the states of the polled
+ * device. Resolves `false` when the poll was skipped.
+ */
+export function createPoller(gladys, state) {
+  const lastReads = new Map();
+  return async function pollDevice(device, config) {
     const now = Date.now();
     const lastRead = lastReads.get(device.external_id);
     if (
@@ -87,67 +198,13 @@ export function createPoller() {
     ) {
       return false;
     }
-    await blueprint.onPoll(gladys, config);
+    // Several devices are polled in the same minute: one API read serves all.
+    const snapshot = await state.get(POLL_TOLERANCE_MS * 2);
+    const entry = listBalances(gladys, snapshot).find((e) => e.externalId === device.external_id);
+    if (entry) {
+      await gladys.publishStates(entry.states);
+    }
     lastReads.set(device.external_id, now);
     return true;
-  };
-}
-
-/**
- * Build the `publishTransports` payload: one entry per blueprint that reports
- * its effective transport (dual-channel devices). Devices with a single,
- * obvious channel simply do not implement `transport()`.
- *
- * A blueprint returns either a plain transport string, or an object
- * `{ transport, degraded, message }` when it needs to flag a degraded state
- * (SDK v0.7+): "it works, but not in the nominal mode" — e.g. local preferred
- * but refused, falling back to cloud. Entries WITHOUT `degraded` clear a
- * previously published degraded state, so nominal blueprints have nothing
- * special to do.
- */
-export function buildTransportEntries(gladys, config) {
-  return DEVICE_BLUEPRINTS.filter((bp) => typeof bp.transport === 'function').map((bp) => {
-    const reported = bp.transport(gladys, config);
-    const entry = typeof reported === 'string' ? { transport: reported } : reported;
-    return { external_id: bp.deviceExternalId(gladys), ...entry };
-  });
-}
-
-/**
- * Make a device signal itself (blink...) so the user can spot it among
- * identical hardware. Resolves `false` when the device has no way to.
- *
- * Written once, reached from three surfaces: the `identify` manifest action
- * (Configuration screen), the `identify_device` scene action (src/scenes.js)
- * and the button of the `demo_status` dashboard widget (src/widgets.js).
- */
-export async function signalDevice(gladys, externalId, config) {
-  const blueprint = findBlueprintByDevice(gladys, { external_id: externalId });
-  if (!blueprint || typeof blueprint.identify !== 'function') {
-    return false;
-  }
-  await blueprint.identify(gladys, { config });
-  return true;
-}
-
-/**
- * Handler of the `identify` manifest action: make the chosen device signal
- * itself, and say so under the button.
- *
- * `externalId` comes from the action's dynamic select (`"source": "devices"`
- * in the manifest): the Configuration screen populates the options with the
- * integration's OWN created devices (label = device name, value =
- * external_id), so the user never copies an identifier by hand.
- */
-export async function identifyDevice(gladys, externalId, config) {
-  if (!(await signalDevice(gladys, externalId, config))) {
-    return {
-      en: 'This device has no way to signal itself.',
-      fr: 'Cet appareil ne peut pas se signaler.',
-    };
-  }
-  return {
-    en: 'Look around: the device is signalling itself.',
-    fr: "Regardez autour de vous : l'appareil se signale.",
   };
 }

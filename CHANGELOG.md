@@ -12,6 +12,16 @@ the notes of the version's GitHub Release.
 
 ### Added
 
-- First version of the Monzo integration, created from the Gladys JavaScript template.
+- First version of the Monzo integration, created from the Gladys JavaScript template: OAuth2 connection to Monzo (UK, cloud), one device per open account (balance, balance including pots, spent today) and per savings pot, polled at the user's interval.
+- Scene trigger `balance_changed`, scene actions `refresh_balances` and `get_balance`, dashboard widget `monzo_balances`.
+- Descriptions and texts in English, French, German and Spanish.
+
+### Changed
+
+- The SDK `@gladysassistant/integration-sdk` is already at its latest version (0.16.1): no upgrade needed.
+
+### Removed
+
+- The template's demo devices, Open-Meteo weather driver and sample scene entries.
 
 [Unreleased]: https://github.com/gboulvin/gladys-monzo/commits/main
