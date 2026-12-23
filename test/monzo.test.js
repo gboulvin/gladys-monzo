@@ -104,6 +104,15 @@ test('the access token is refreshed when it is about to expire, and saved', asyn
   assert.equal(gladys.fake.config.refresh_token, 'new-refresh');
 });
 
+test('every request carries a deadline, so a silent server cannot block the integration', async () => {
+  const { api, client } = setup(baseData(), { token_expires_at: Date.now() });
+  await client.fetchSnapshot();
+  assert.ok(api.calls.length >= 4);
+  for (const call of api.calls) {
+    assert.ok(call.options.signal instanceof AbortSignal, call.pathname);
+  }
+});
+
 test('a missing token or a refused access is an authentication error', async () => {
   const { client } = setup(baseData(), { access_token: undefined });
   await assert.rejects(client.fetchSnapshot(), MonzoAuthError);

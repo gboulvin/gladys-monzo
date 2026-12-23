@@ -17,6 +17,9 @@ export const AUTH_URL = 'https://auth.monzo.com';
 
 // A token expiring within this margin is refreshed before the call.
 const REFRESH_MARGIN_MS = 60 * 1000;
+// `fetch` alone waits up to 5 minutes for a silent server: every request gives
+// up after this deadline.
+export const REQUEST_TIMEOUT_MS = 15_000;
 
 export class MonzoAuthError extends Error {
   constructor(message) {
@@ -51,6 +54,7 @@ export function createMonzoClient(gladys, getConfig, fetchImpl = globalThis.fetc
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams(body),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!response.ok) {
       // Never log the body: it can echo credentials.
@@ -104,6 +108,7 @@ export function createMonzoClient(gladys, getConfig, fetchImpl = globalThis.fetc
     const token = await accessToken();
     const response = await fetchImpl(`${API_URL}${path}?${new URLSearchParams(query)}`, {
       headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (response.status === 401 || response.status === 403) {
       throw new MonzoAuthError(
